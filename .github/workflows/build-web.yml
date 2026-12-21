@@ -1,0 +1,29 @@
+name: Build ANESE for Web
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get ANESE code
+        uses: actions/checkout@v4
+
+      - name: Set up Emscripten automatically
+        uses: mymindstorm/setup-emsdk@v14
+
+      - name: Build website
+        run: |
+          em++ -std=c++11 src/nes/*.cpp src/nes/mappers/*.cpp src/widenes/*.cpp src/sdl/*.cpp -Isrc -sUSE_SDL=2 -O3 -o index.html
+
+      - name: Pack finished website
+        uses: actions/upload-artifact@v4
+        with:
+          name: anese-web-build
+          path: |
+            index.html
+            index.js
+            index.wasm
