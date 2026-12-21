@@ -19,8 +19,6 @@ jobs:
           mkdir -p dist
           cp web/index.html dist/index.html
           SRC_FILES=$(find src/nes src/common -type f \( -name "*.cpp" -o -name "*.cc" -o -name "*.cxx" -o -name "*.c" \))
-          echo "Found source files:"
-          echo "$SRC_FILES"
           em++ -O3 -std=c++14 \
             -Isrc -Ithirdparty \
             web/web_bridge.cpp \
