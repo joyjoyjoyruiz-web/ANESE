@@ -1,23 +1,42 @@
 name: Build ANESE for Web
 on: [push]
 
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: recursive
 
       - uses: mymindstorm/setup-emsdk@v14
 
-      - name: Build
+      - name: Compile WASM
         run: |
-          mkdir build && cd build
-          emcmake cmake .. -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_CXX_FLAGS="-sUSE_SDL=2 -O3" -DCMAKE_EXE_LINKER_FLAGS="-sUSE_SDL=2 -O3"
-          emmake make
+          mkdir -p dist
+          cp web/index.html dist/index.html
+          em++ -O3 -std=c++14 \
+            -Isrc -Ithirdparty \
+            web/web_bridge.cpp \
+            $(find src/nes src/common -name "*.cpp") \
+            -sALLOW_MEMORY_GROWTH=1 \
+            -sEXPORTED_FUNCTIONS='["_alloc_rom_buffer","_free_rom_buffer","_load_rom","_set_controller","_step_frame","_get_framebuffer"]' \
+            -sEXPORTED_RUNTIME_METHODS='["HEAPU8"]' \
+            -o dist/anese.js
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-pages-artifact@v3
         with:
-          name: anese-web
-          path: build/
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
