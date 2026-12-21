@@ -1,31 +1,23 @@
 name: Build ANESE for Web
-
-on:
-  workflow_dispatch:
-  push:
-    branches: [ master ]
+on: [push]
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Get ANESE code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
-      - name: Set up Emscripten automatically
-        uses: mymindstorm/setup-emsdk@v14
+      - uses: mymindstorm/setup-emsdk@v14
 
-      - name: Configure with CMake
+      - name: Build
         run: |
-          mkdir build
-          cd build
-          emcmake cmake .. -DCMAKE_EXE_LINKER_FLAGS="-sUSE_SDL=2 -O3" -DCMAKE_CXX_FLAGS="-sUSE_SDL=2 -O3"
+          mkdir build && cd build
+          emcmake cmake .. -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_CXX_FLAGS="-sUSE_SDL=2 -O3" -DCMAKE_EXE_LINKER_FLAGS="-sUSE_SDL=2 -O3"
+          emmake make
 
-      - name: Build website
-        run: |
-          cd build
-          emmake make -j4
-
-      - name: Show generated files
-        if: always()
-        run: ls -la build/ build/bin/ || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: anese-web
+          path: build/
