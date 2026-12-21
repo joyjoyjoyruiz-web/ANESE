@@ -15,15 +15,17 @@ jobs:
       - name: Set up Emscripten automatically
         uses: mymindstorm/setup-emsdk@v14
 
+      - name: Configure with CMake
+        run: |
+          mkdir build
+          cd build
+          emcmake cmake .. -DCMAKE_EXE_LINKER_FLAGS="-sUSE_SDL=2 -O3" -DCMAKE_CXX_FLAGS="-sUSE_SDL=2 -O3"
+
       - name: Build website
         run: |
-          em++ -std=c++11 src/nes/*.cpp src/nes/mappers/*.cpp src/widenes/*.cpp src/sdl/*.cpp -Isrc -sUSE_SDL=2 -O3 -o index.html
+          cd build
+          emmake make -j4
 
-      - name: Pack finished website
-        uses: actions/upload-artifact@v4
-        with:
-          name: anese-web-build
-          path: |
-            index.html
-            index.js
-            index.wasm
+      - name: Show generated files
+        if: always()
+        run: ls -la build/ build/bin/ || true
