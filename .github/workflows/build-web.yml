@@ -18,10 +18,13 @@ jobs:
         run: |
           mkdir -p dist
           cp web/index.html dist/index.html
+          SRC_FILES=$(find src/nes src/common -type f \( -name "*.cpp" -o -name "*.cc" -o -name "*.cxx" -o -name "*.c" \))
+          echo "Found source files:"
+          echo "$SRC_FILES"
           em++ -O3 -std=c++14 \
             -Isrc -Ithirdparty \
             web/web_bridge.cpp \
-            $(find src/nes src/common -name "*.cpp") \
+            $SRC_FILES \
             -sALLOW_MEMORY_GROWTH=1 \
             -sEXPORTED_FUNCTIONS='["_alloc_rom_buffer","_free_rom_buffer","_load_rom","_set_controller","_step_frame","_get_framebuffer"]' \
             -sEXPORTED_RUNTIME_METHODS='["HEAPU8"]' \
