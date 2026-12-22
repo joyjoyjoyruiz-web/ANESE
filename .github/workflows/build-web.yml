@@ -1,2 +1,43 @@
+name: Build ANESE for Web
+on: [push]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: mymindstorm/setup-emsdk@v14
+
+      - name: Compile WASM
+        run: |
+          mkdir -p dist
+          cp web/index.html dist/index.html
+          SRC_FILES=$(find src/nes src/common -type f \( -name "*.cpp" -o -name "*.cc" -o -name "*.cxx" -o -name "*.c" \))
+          em++ -O3 -std=c++14 \
+            -Isrc -Ithirdparty \
+            web/web_bridge.cpp \
+            $SRC_FILES \
+            -sALLOW_MEMORY_GROWTH=1 \
             -sEXPORTED_FUNCTIONS='["_alloc_rom_buffer","_free_rom_buffer","_load_rom","_set_controller","_step_frame","_get_framebuffer","_render_widenes_frame","_get_audio_ptr","_get_audio_len"]' \
             -sEXPORTED_RUNTIME_METHODS='["HEAPU8","HEAPF32"]' \
+            -o dist/anese.js
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
