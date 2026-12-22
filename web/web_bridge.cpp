@@ -13,7 +13,7 @@ static NES_Params params = {
   44100, // apu_sample_rate
   100,   // speed (%)
   false, // log_cpu
-  false  // ppu_timing_hack
+  true   // ppu_timing_hack (fogleman_nmi_hack - required for many ROMs to boot!)
 };
 
 static NES* nes = nullptr;
@@ -68,6 +68,7 @@ bool load_rom(const uint8_t* data, int size) {
     return false;
   }
 
+  nes->updated_params();
   nes->power_cycle();
   return true;
 }
@@ -86,15 +87,14 @@ void set_controller(uint8_t mask) {
 }
 
 EMSCRIPTEN_KEEPALIVE
-void step_frame() {
-  if (!nes || !nes->isRunning()) return;
+bool step_frame() {
+  if (!nes || !nes->isRunning()) return false;
   nes->step_frame();
 
   const u8* fb = nullptr;
   nes->getFramebuff(&fb);
-  if (!fb) return;
+  if (!fb) return false;
 
-  // Convert ANESE's Color union (0xAARRGGBB in little-endian: B, G, R, A) to Canvas RGBA
   for (int i = 0; i < 256 * 240; i++) {
     int idx = i * 4;
     canvas_rgba[idx + 0] = fb[idx + 2]; // R
@@ -102,6 +102,7 @@ void step_frame() {
     canvas_rgba[idx + 2] = fb[idx + 0]; // B
     canvas_rgba[idx + 3] = 255;         // A
   }
+  return nes->isRunning();
 }
 
 EMSCRIPTEN_KEEPALIVE
